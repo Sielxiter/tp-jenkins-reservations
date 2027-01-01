@@ -5,6 +5,11 @@ pipeline {
         skipDefaultCheckout()
     }
 
+    parameters {
+        booleanParam(name: 'SONAR_ACTIF', defaultValue: false,
+                     description: 'Cocher quand le serveur SonarQube et son webhook sont configurés')
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -30,7 +35,8 @@ pipeline {
                     id: 'jacoco',
                     name: 'Couverture JaCoCo',
                     tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']],
-                    qualityGates: [[metric: 'LINE', baseline: 'PROJECT', threshold: 40.0, criticality: 'FAILURE']]
+                    // Avec SonarQube, c'est le Quality Gate qui décide
+                    qualityGates: params.SONAR_ACTIF ? [] : [[metric: 'LINE', baseline: 'PROJECT', threshold: 40.0, criticality: 'FAILURE']]
                 )
                 script {
                     // recordCoverage marque le build en échec sans arrêter le pipeline
@@ -38,6 +44,31 @@ pipeline {
                         error 'Couverture des lignes inférieure au seuil de 40 %'
                     }
                 }
+            }
+        }
+
+        stage('Analyse SonarQube') {
+            when { expression { params.SONAR_ACTIF } }
+            steps {
+                // Nom exact déclaré dans Administrer Jenkins > System > SonarQube servers
+                withSonarQubeEnv('SonarQube') {
+                    sh 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar -Dsonar.projectKey=reservations-code212'
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            when { expression { params.SONAR_ACTIF } }
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Livraison de démonstration') {
+            steps {
+                echo 'Livraison autorisée : toutes les barrières sont passées'
             }
         }
     }
