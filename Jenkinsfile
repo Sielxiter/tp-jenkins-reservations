@@ -32,6 +32,7 @@ pipeline {
                description: 'Tests JDK 17 et 21 (Docker requis)')
         booleanParam(name: 'SONAR_ACTIF', defaultValue: false,
                      description: 'Cocher quand le serveur SonarQube et son webhook sont configurés')
+        string(name: 'PORT_LIVRAISON', defaultValue: '18080', description: 'Port attribué au binôme')
     }
 
     environment {
@@ -121,12 +122,45 @@ pipeline {
                         }
                     }
                 }
+
+                stage('Archivage du JAR') {
+                    steps {
+                        sh 'cd target && sha256sum reservations-1.0.0.jar | tee reservations-1.0.0.jar.sha256'
+                        archiveArtifacts artifacts: 'target/reservations-1.0.0.jar,target/reservations-1.0.0.jar.sha256',
+                                         fingerprint: true
+                        stash name: 'livraison',
+                              includes: 'target/reservations-1.0.0.jar,target/reservations-1.0.0.jar.sha256,scripts/livraison.sh'
+                    }
+                }
             }
         }
 
-        stage('Livraison de démonstration') {
+        stage('Approbation') {
+            // beforeInput : la branche est vérifiée avant de poser la question
+            when {
+                beforeInput true
+                branch 'main'
+            }
+            options {
+                timeout(time: 15, unit: 'MINUTES')
+            }
+            input {
+                message 'Livrer le JAR de ce build ?'
+                ok 'Approuver'
+                submitterParameter 'APPROBATEUR'
+            }
             steps {
-                echo 'Livraison autorisée : toutes les barrières sont passées'
+                echo "Livraison approuvée par ${APPROBATEUR}"
+            }
+        }
+
+        stage('Livraison locale') {
+            when { branch 'main' }
+            agent any
+            steps {
+                deleteDir()
+                unstash 'livraison'
+                sh 'bash scripts/livraison.sh "$PORT_LIVRAISON"'
             }
         }
     }
