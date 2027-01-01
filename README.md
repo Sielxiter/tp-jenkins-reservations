@@ -5,7 +5,7 @@ Groupe : Abdellah Aissane, Hanane Achoukri, Salma Aabar.
 
 ## Branches
 - `main` : squelette du projet (structure, signatures, pipeline minimal)
-- `projet-complet` : code complet des six TP
+- `Abdellah` : code complet des six TP
 
 ## Structure
 - `src/main/java` : service de réservation et serveur HTTP
