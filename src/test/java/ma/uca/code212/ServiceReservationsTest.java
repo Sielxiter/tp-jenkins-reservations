@@ -1,6 +1,7 @@
 package ma.uca.code212;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -61,5 +62,18 @@ class ServiceReservationsTest {
     void refuseUnDemandeurVide() {
         assertThrows(IllegalArgumentException.class, () ->
             service.reserver("CAM-01", " ", debut, debut.plusHours(1)));
+    }
+
+    @Test
+    void listerParMaterielExclutLesAutresMateriels() {
+        var camera = service.reserver("CAM-01", "Equipe A", debut, debut.plusHours(1));
+        service.reserver("VR-01", "Equipe B", debut, debut.plusHours(1));
+        assertEquals(List.of(camera), service.listerParMateriel("CAM-01"));
+    }
+
+    @Test
+    void listerParMaterielPeutRenvoyerUneListeVide() {
+        service.reserver("CAM-01", "Equipe A", debut, debut.plusHours(1));
+        assertTrue(service.listerParMateriel("3D-01").isEmpty());
     }
 }
