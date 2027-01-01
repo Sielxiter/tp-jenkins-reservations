@@ -1,0 +1,2 @@
+# Bash sous Linux refuse les fins de ligne CRLF, meme si le depot est clone sous Windows
+*.sh text eol=lf
